@@ -30,25 +30,20 @@ public class Main {
                     String input = currentLine.toString();
                     System.out.print("\n");
                     System.out.flush();
-
+                    
                     if (processInput(input)) {
                         break;
                     }
-
+                    
                     currentLine.setLength(0);
                     System.out.print("$ ");
                     System.out.flush();
                 } else if (c == '\t') {
                     String lineSoFar = currentLine.toString();
                     if (!lineSoFar.contains(" ")) {
-                        List<String> matches = new ArrayList<>();
-                        if ("echo".startsWith(lineSoFar))
-                            matches.add("echo");
-                        if ("exit".startsWith(lineSoFar))
-                            matches.add("exit");
-
+                        Set<String> matches = getMatchingCommands(lineSoFar);
                         if (matches.size() == 1) {
-                            String match = matches.get(0);
+                            String match = matches.iterator().next();
                             String completion = match.substring(lineSoFar.length()) + " ";
                             currentLine.append(completion);
                             System.out.print(completion);
@@ -83,12 +78,44 @@ public class Main {
         }
     }
 
+    private static Set<String> getMatchingCommands(String prefix) {
+        Set<String> matches = new TreeSet<>();
+        
+        List<String> builtins = List.of("echo", "exit", "pwd", "type", "cd");
+        for (String b : builtins) {
+            if (b.startsWith(prefix)) {
+                matches.add(b);
+            }
+        }
+        
+        String pathEnv = System.getenv("PATH");
+        if (pathEnv != null) {
+            for (String path : pathEnv.split(java.io.File.pathSeparator)) {
+                java.io.File dir = new java.io.File(path);
+                if (dir.exists() && dir.isDirectory()) {
+                    java.io.File[] files = dir.listFiles();
+                    if (files != null) {
+                        for (java.io.File f : files) {
+                            if (f.isFile() && f.canExecute()) {
+                                String name = f.getName();
+                                if (name.startsWith(prefix)) {
+                                    matches.add(name);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return matches;
+    }
+
     private static boolean processInput(String input) {
         List<String> parsedArgs = parseArguments(input);
         if (parsedArgs.isEmpty()) {
             return false;
         }
-
+        
         // Extract redirection
         List<String> cmdArgs = new ArrayList<>();
         java.io.File stdoutFile = null;
@@ -149,7 +176,7 @@ public class Main {
             return false;
         }
         String cmd = cmdArgs.get(0);
-
+        
         // Set up outStream and errStream for builtins
         java.io.PrintStream outStream = System.out;
         if (stdoutFile != null) {
@@ -197,14 +224,12 @@ public class Main {
                         currentDirectory = dir.getAbsolutePath();
                     }
                 } else {
-                    errStream.println(
-                            "cd: " + (cmdArgs.size() > 1 ? cmdArgs.get(1) : "~") + ": No such file or directory");
+                    errStream.println("cd: " + (cmdArgs.size() > 1 ? cmdArgs.get(1) : "~") + ": No such file or directory");
                 }
             } else if (cmd.equals("type")) {
                 if (cmdArgs.size() > 1) {
                     String target = cmdArgs.get(1);
-                    if (target.equals("echo") || target.equals("exit") || target.equals("type") || target.equals("pwd")
-                            || target.equals("cd")) {
+                    if (target.equals("echo") || target.equals("exit") || target.equals("type") || target.equals("pwd") || target.equals("cd")) {
                         outStream.println(target + " is a shell builtin");
                     } else {
                         String path = getExecutablePath(target);
@@ -220,7 +245,7 @@ public class Main {
                 if (path != null) {
                     try {
                         ProcessBuilder pb = new ProcessBuilder(cmdArgs)
-                                .directory(new java.io.File(currentDirectory));
+                            .directory(new java.io.File(currentDirectory));
                         if (stdoutFile != null) {
                             if (appendOut) {
                                 pb.redirectOutput(ProcessBuilder.Redirect.appendTo(stdoutFile));

@@ -87,10 +87,30 @@ public class Main {
 
         for (int i = 0; i < input.length(); i++) {
             char c = input.charAt(i);
-            if (c == '\\' && !inSingleQuotes && !inDoubleQuotes) {
-                if (i + 1 < input.length()) {
-                    i++;
-                    current.append(input.charAt(i));
+            if (c == '\\') {
+                if (!inSingleQuotes && !inDoubleQuotes) {
+                    if (i + 1 < input.length()) {
+                        i++;
+                        current.append(input.charAt(i));
+                        hasChars = true;
+                    }
+                } else if (inDoubleQuotes) {
+                    if (i + 1 < input.length()) {
+                        char next = input.charAt(i + 1);
+                        if (next == '"' || next == '\\' || next == '$' || next == '`') {
+                            i++;
+                            current.append(next);
+                            hasChars = true;
+                        } else {
+                            current.append(c);
+                            hasChars = true;
+                        }
+                    } else {
+                        current.append(c);
+                        hasChars = true;
+                    }
+                } else {
+                    current.append(c);
                     hasChars = true;
                 }
             } else if (c == '\'' && !inDoubleQuotes) {

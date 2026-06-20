@@ -90,14 +90,30 @@ public class Main {
                     } else {
                         // Filename completion
                         int lastSpaceIdx = lineSoFar.lastIndexOf(' ');
-                        String prefix = lineSoFar.substring(lastSpaceIdx + 1);
+                        String prefixPath = lineSoFar.substring(lastSpaceIdx + 1);
+                        
+                        String dirPath;
+                        String filePrefix;
+                        if (prefixPath.contains("/")) {
+                            int lastSlashIdx = prefixPath.lastIndexOf('/');
+                            dirPath = prefixPath.substring(0, lastSlashIdx + 1);
+                            filePrefix = prefixPath.substring(lastSlashIdx + 1);
+                        } else {
+                            dirPath = "";
+                            filePrefix = prefixPath;
+                        }
+                        
+                        java.io.File searchDir = new java.io.File(dirPath);
+                        if (!searchDir.isAbsolute()) {
+                            searchDir = new java.io.File(currentDirectory, dirPath);
+                        }
+                        
                         List<String> matches = new ArrayList<>();
-                        java.io.File dir = new java.io.File(currentDirectory);
-                        java.io.File[] files = dir.listFiles();
+                        java.io.File[] files = searchDir.listFiles();
                         if (files != null) {
                             for (java.io.File f : files) {
                                 String name = f.getName();
-                                if (name.startsWith(prefix)) {
+                                if (name.startsWith(filePrefix)) {
                                     matches.add(name);
                                 }
                             }
@@ -107,15 +123,16 @@ public class Main {
                             System.out.print("\007");
                             System.out.flush();
                         } else if (matches.size() == 1) {
-                            String match = matches.get(0);
-                            String completion = match.substring(prefix.length()) + " ";
+                            String completedPath = dirPath + matches.get(0);
+                            String completion = completedPath.substring(prefixPath.length()) + " ";
                             currentLine.append(completion);
                             System.out.print(completion);
                             System.out.flush();
                         } else {
                             String lcp = getLongestCommonPrefix(matches);
-                            if (lcp.length() > prefix.length()) {
-                                String completion = lcp.substring(prefix.length());
+                            if (lcp.length() > filePrefix.length()) {
+                                String completedPath = dirPath + lcp;
+                                String completion = completedPath.substring(prefixPath.length());
                                 currentLine.append(completion);
                                 System.out.print(completion);
                                 System.out.flush();

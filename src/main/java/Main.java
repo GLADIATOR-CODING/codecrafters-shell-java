@@ -7,7 +7,7 @@ public class Main {
     public static void main(String[] args) throws Exception {
         boolean isRaw = false;
         try {
-            ProcessBuilder pb = new ProcessBuilder("/bin/sh", "-c", "stty raw -echo < /dev/tty 2>/dev/null");
+            ProcessBuilder pb = new ProcessBuilder("/bin/sh", "-c", "stty -icanon -echo < /dev/tty 2>/dev/null");
             Process p = pb.start();
             if (p.waitFor() == 0) {
                 isRaw = true;
@@ -28,11 +28,7 @@ public class Main {
                 char c = (char) key;
                 if (c == '\n' || c == '\r') {
                     String input = currentLine.toString();
-                    if (isRaw) {
-                        System.out.print("\r\n");
-                    } else {
-                        System.out.print("\n");
-                    }
+                    System.out.print("\n");
                     System.out.flush();
 
                     if (processInput(input)) {
@@ -80,7 +76,7 @@ public class Main {
         } finally {
             if (isRaw) {
                 try {
-                    new ProcessBuilder("/bin/sh", "-c", "stty sane < /dev/tty 2>/dev/null").start().waitFor();
+                    new ProcessBuilder("/bin/sh", "-c", "stty icanon echo < /dev/tty 2>/dev/null").start().waitFor();
                 } catch (Exception e) {
                 }
             }

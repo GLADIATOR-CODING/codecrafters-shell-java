@@ -1,6 +1,8 @@
 import java.util.Scanner;
 
 public class Main {
+    private static String currentDirectory = System.getProperty("user.dir");
+
     public static void main(String[] args) throws Exception {
         Scanner scanner = new Scanner(System.in);
         while (true) {
@@ -11,10 +13,27 @@ public class Main {
             } else if (input.startsWith("echo ")) {
                 System.out.println(input.substring(5));
             } else if (input.equals("pwd")) {
-                System.out.println(System.getProperty("user.dir"));
+                System.out.println(currentDirectory);
+            } else if (input.startsWith("cd ")) {
+                String targetDir = input.substring(3);
+                java.io.File dir;
+                if (targetDir.startsWith("/")) {
+                    dir = new java.io.File(targetDir);
+                } else {
+                    dir = new java.io.File(currentDirectory, targetDir);
+                }
+                if (dir.exists() && dir.isDirectory()) {
+                    try {
+                        currentDirectory = dir.getCanonicalPath();
+                    } catch (Exception e) {
+                        currentDirectory = dir.getAbsolutePath();
+                    }
+                } else {
+                    System.out.println("cd: " + targetDir + ": No such file or directory");
+                }
             } else if (input.startsWith("type ")) {
                 String cmd = input.substring(5);
-                if (cmd.equals("echo") || cmd.equals("exit") || cmd.equals("type") || cmd.equals("pwd")) {
+                if (cmd.equals("echo") || cmd.equals("exit") || cmd.equals("type") || cmd.equals("pwd") || cmd.equals("cd")) {
                     System.out.println(cmd + " is a shell builtin");
                 } else {
                     String path = getExecutablePath(cmd);
@@ -30,7 +49,10 @@ public class Main {
                 String path = getExecutablePath(cmd);
                 if (path != null) {
                     try {
-                        Process p = new ProcessBuilder(parts).inheritIO().start();
+                        Process p = new ProcessBuilder(parts)
+                            .directory(new java.io.File(currentDirectory))
+                            .inheritIO()
+                            .start();
                         p.waitFor();
                     } catch (Exception e) {
                         System.out.println(cmd + ": command not found");

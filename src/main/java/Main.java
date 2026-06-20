@@ -16,6 +16,13 @@ public class Main {
                 System.out.println(currentDirectory);
             } else if (input.startsWith("cd ")) {
                 String targetDir = input.substring(3);
+                if (targetDir.equals("~") || targetDir.startsWith("~/")) {
+                    String home = System.getenv("HOME");
+                    if (home == null) {
+                        home = System.getProperty("user.home");
+                    }
+                    targetDir = targetDir.equals("~") ? home : home + targetDir.substring(1);
+                }
                 java.io.File dir;
                 if (targetDir.startsWith("/")) {
                     dir = new java.io.File(targetDir);
@@ -29,7 +36,7 @@ public class Main {
                         currentDirectory = dir.getAbsolutePath();
                     }
                 } else {
-                    System.out.println("cd: " + targetDir + ": No such file or directory");
+                    System.out.println("cd: " + (input.substring(3).equals("~") ? "~" : targetDir) + ": No such file or directory");
                 }
             } else if (input.startsWith("type ")) {
                 String cmd = input.substring(5);

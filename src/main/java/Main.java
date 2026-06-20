@@ -61,20 +61,30 @@ public class Main {
                             tabCount = 0;
                             lastTabLine = "";
                         } else {
-                            if (lineSoFar.equals(lastTabLine)) {
-                                tabCount++;
+                            String lcp = getLongestCommonPrefix(matches);
+                            if (lcp.length() > lineSoFar.length()) {
+                                String completion = lcp.substring(lineSoFar.length());
+                                currentLine.append(completion);
+                                System.out.print(completion);
+                                System.out.flush();
+                                tabCount = 0;
+                                lastTabLine = "";
                             } else {
-                                tabCount = 1;
-                                lastTabLine = lineSoFar;
-                            }
-                            
-                            if (tabCount == 1) {
-                                System.out.print("\007");
-                                System.out.flush();
-                            } else if (tabCount >= 2) {
-                                System.out.print("\n" + String.join("  ", matches) + "\n");
-                                System.out.print("$ " + lineSoFar);
-                                System.out.flush();
+                                if (lineSoFar.equals(lastTabLine)) {
+                                    tabCount++;
+                                } else {
+                                    tabCount = 1;
+                                    lastTabLine = lineSoFar;
+                                }
+                                
+                                if (tabCount == 1) {
+                                    System.out.print("\007");
+                                    System.out.flush();
+                                } else if (tabCount >= 2) {
+                                    System.out.print("\n" + String.join("  ", matches) + "\n");
+                                    System.out.print("$ " + lineSoFar);
+                                    System.out.flush();
+                                }
                             }
                         }
                     } else {
@@ -107,6 +117,27 @@ public class Main {
                 }
             }
         }
+    }
+
+    private static String getLongestCommonPrefix(Collection<String> strings) {
+        if (strings == null || strings.isEmpty()) {
+            return "";
+        }
+        Iterator<String> it = strings.iterator();
+        String prefix = it.next();
+        while (it.hasNext()) {
+            String s = it.next();
+            int minLen = Math.min(prefix.length(), s.length());
+            int i = 0;
+            while (i < minLen && prefix.charAt(i) == s.charAt(i)) {
+                i++;
+            }
+            prefix = prefix.substring(0, i);
+            if (prefix.isEmpty()) {
+                break;
+            }
+        }
+        return prefix;
     }
 
     private static Set<String> getMatchingCommands(String prefix) {

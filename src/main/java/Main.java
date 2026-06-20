@@ -18,6 +18,9 @@ public class Main {
 
         try {
             StringBuilder currentLine = new StringBuilder();
+            String lastTabLine = "";
+            int tabCount = 0;
+            
             System.out.print("$ ");
             System.out.flush();
             while (true) {
@@ -27,6 +30,8 @@ public class Main {
                 }
                 char c = (char) key;
                 if (c == '\n' || c == '\r') {
+                    tabCount = 0;
+                    lastTabLine = "";
                     String input = currentLine.toString();
                     System.out.print("\n");
                     System.out.flush();
@@ -42,27 +47,53 @@ public class Main {
                     String lineSoFar = currentLine.toString();
                     if (!lineSoFar.contains(" ")) {
                         Set<String> matches = getMatchingCommands(lineSoFar);
-                        if (matches.size() == 1) {
+                        if (matches.isEmpty()) {
+                            System.out.print("\007");
+                            System.out.flush();
+                            tabCount = 0;
+                            lastTabLine = "";
+                        } else if (matches.size() == 1) {
                             String match = matches.iterator().next();
                             String completion = match.substring(lineSoFar.length()) + " ";
                             currentLine.append(completion);
                             System.out.print(completion);
                             System.out.flush();
+                            tabCount = 0;
+                            lastTabLine = "";
                         } else {
-                            System.out.print("\007");
-                            System.out.flush();
+                            if (lineSoFar.equals(lastTabLine)) {
+                                tabCount++;
+                            } else {
+                                tabCount = 1;
+                                lastTabLine = lineSoFar;
+                            }
+                            
+                            if (tabCount == 1) {
+                                System.out.print("\007");
+                                System.out.flush();
+                            } else if (tabCount >= 2) {
+                                System.out.print("\n" + String.join("  ", matches) + "\n");
+                                System.out.print("$ " + lineSoFar);
+                                System.out.flush();
+                            }
                         }
                     } else {
                         System.out.print("\007");
                         System.out.flush();
+                        tabCount = 0;
+                        lastTabLine = "";
                     }
                 } else if (key == 127 || key == 8) {
+                    tabCount = 0;
+                    lastTabLine = "";
                     if (currentLine.length() > 0) {
                         currentLine.setLength(currentLine.length() - 1);
                         System.out.print("\b \b");
                         System.out.flush();
                     }
                 } else {
+                    tabCount = 0;
+                    lastTabLine = "";
                     currentLine.append(c);
                     System.out.print(c);
                     System.out.flush();

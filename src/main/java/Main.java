@@ -123,8 +123,15 @@ public class Main {
                             System.out.print("\007");
                             System.out.flush();
                         } else if (matches.size() == 1) {
-                            String completedPath = dirPath + matches.get(0);
-                            String completion = completedPath.substring(prefixPath.length()) + " ";
+                            String matchName = matches.get(0);
+                            java.io.File matchFile = new java.io.File(searchDir, matchName);
+                            String completedPath = dirPath + matchName;
+                            String completion;
+                            if (matchFile.isDirectory()) {
+                                completion = (completedPath + "/").substring(prefixPath.length());
+                            } else {
+                                completion = completedPath.substring(prefixPath.length()) + " ";
+                            }
                             currentLine.append(completion);
                             System.out.print(completion);
                             System.out.flush();

@@ -18,25 +18,53 @@ public class Main {
             List<String> cmdArgs = new ArrayList<>();
             java.io.File stdoutFile = null;
             java.io.File stderrFile = null;
+            boolean appendOut = false;
+            boolean appendErr = false;
 
             for (int i = 0; i < parsedArgs.size(); i++) {
                 String arg = parsedArgs.get(i);
-                if (arg.equals(">") || arg.equals("1>")) {
+                if (arg.equals(">>") || arg.equals("1>>")) {
                     if (i + 1 < parsedArgs.size()) {
                         stdoutFile = resolveFile(parsedArgs.get(i + 1));
+                        appendOut = true;
+                        i++;
+                    }
+                } else if (arg.startsWith(">>") && arg.length() > 2) {
+                    stdoutFile = resolveFile(arg.substring(2));
+                    appendOut = true;
+                } else if (arg.startsWith("1>>") && arg.length() > 3) {
+                    stdoutFile = resolveFile(arg.substring(3));
+                    appendOut = true;
+                } else if (arg.equals(">") || arg.equals("1>")) {
+                    if (i + 1 < parsedArgs.size()) {
+                        stdoutFile = resolveFile(parsedArgs.get(i + 1));
+                        appendOut = false;
                         i++;
                     }
                 } else if (arg.startsWith(">") && arg.length() > 1) {
                     stdoutFile = resolveFile(arg.substring(1));
+                    appendOut = false;
                 } else if (arg.startsWith("1>") && arg.length() > 2) {
                     stdoutFile = resolveFile(arg.substring(2));
+                    appendOut = false;
+                } else if (arg.equals("2>>")) {
+                    if (i + 1 < parsedArgs.size()) {
+                        stderrFile = resolveFile(parsedArgs.get(i + 1));
+                        appendErr = true;
+                        i++;
+                    }
+                } else if (arg.startsWith("2>>") && arg.length() > 3) {
+                    stderrFile = resolveFile(arg.substring(3));
+                    appendErr = true;
                 } else if (arg.equals("2>")) {
                     if (i + 1 < parsedArgs.size()) {
                         stderrFile = resolveFile(parsedArgs.get(i + 1));
+                        appendErr = false;
                         i++;
                     }
                 } else if (arg.startsWith("2>") && arg.length() > 2) {
                     stderrFile = resolveFile(arg.substring(2));
+                    appendErr = false;
                 } else {
                     cmdArgs.add(arg);
                 }
@@ -51,7 +79,7 @@ public class Main {
             java.io.PrintStream outStream = System.out;
             if (stdoutFile != null) {
                 try {
-                    outStream = new java.io.PrintStream(new java.io.FileOutputStream(stdoutFile, false));
+                    outStream = new java.io.PrintStream(new java.io.FileOutputStream(stdoutFile, appendOut));
                 } catch (Exception e) {
                     System.err.println("Failed to redirect output: " + e.getMessage());
                 }
@@ -59,7 +87,7 @@ public class Main {
             java.io.PrintStream errStream = System.err;
             if (stderrFile != null) {
                 try {
-                    errStream = new java.io.PrintStream(new java.io.FileOutputStream(stderrFile, false));
+                    errStream = new java.io.PrintStream(new java.io.FileOutputStream(stderrFile, appendErr));
                 } catch (Exception e) {
                     System.err.println("Failed to redirect error: " + e.getMessage());
                 }
@@ -117,12 +145,20 @@ public class Main {
                             ProcessBuilder pb = new ProcessBuilder(cmdArgs)
                                 .directory(new java.io.File(currentDirectory));
                             if (stdoutFile != null) {
-                                pb.redirectOutput(stdoutFile);
+                                if (appendOut) {
+                                    pb.redirectOutput(ProcessBuilder.Redirect.appendTo(stdoutFile));
+                                } else {
+                                    pb.redirectOutput(stdoutFile);
+                                }
                             } else {
                                 pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                             }
                             if (stderrFile != null) {
-                                pb.redirectError(stderrFile);
+                                if (appendErr) {
+                                    pb.redirectError(ProcessBuilder.Redirect.appendTo(stderrFile));
+                                } else {
+                                    pb.redirectError(stderrFile);
+                                }
                             } else {
                                 pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                             }

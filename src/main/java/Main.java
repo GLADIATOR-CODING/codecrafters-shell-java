@@ -15,25 +15,41 @@ public class Main {
                 if (cmd.equals("echo") || cmd.equals("exit") || cmd.equals("type")) {
                     System.out.println(cmd + " is a shell builtin");
                 } else {
-                    String pathEnv = System.getenv("PATH");
-                    boolean found = false;
-                    if (pathEnv != null) {
-                        for (String path : pathEnv.split(java.io.File.pathSeparator)) {
-                            java.io.File file = new java.io.File(path, cmd);
-                            if (file.exists() && file.isFile() && file.canExecute()) {
-                                System.out.println(cmd + " is " + file.getAbsolutePath());
-                                found = true;
-                                break;
-                            }
-                        }
-                    }
-                    if (!found) {
+                    String path = getExecutablePath(cmd);
+                    if (path != null) {
+                        System.out.println(cmd + " is " + path);
+                    } else {
                         System.out.println(cmd + ": not found");
                     }
                 }
             } else {
-                System.out.println(input + ": command not found");
+                String[] parts = input.split(" ");
+                String cmd = parts[0];
+                String path = getExecutablePath(cmd);
+                if (path != null) {
+                    try {
+                        Process p = new ProcessBuilder(parts).inheritIO().start();
+                        p.waitFor();
+                    } catch (Exception e) {
+                        System.out.println(cmd + ": command not found");
+                    }
+                } else {
+                    System.out.println(cmd + ": command not found");
+                }
             }
         }
+    }
+
+    private static String getExecutablePath(String cmd) {
+        String pathEnv = System.getenv("PATH");
+        if (pathEnv != null) {
+            for (String path : pathEnv.split(java.io.File.pathSeparator)) {
+                java.io.File file = new java.io.File(path, cmd);
+                if (file.exists() && file.isFile() && file.canExecute()) {
+                    return file.getAbsolutePath();
+                }
+            }
+        }
+        return null;
     }
 }

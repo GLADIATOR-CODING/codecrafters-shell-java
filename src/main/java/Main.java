@@ -88,10 +88,42 @@ public class Main {
                             }
                         }
                     } else {
-                        System.out.print("\007");
-                        System.out.flush();
-                        tabCount = 0;
-                        lastTabLine = "";
+                        // Filename completion
+                        int lastSpaceIdx = lineSoFar.lastIndexOf(' ');
+                        String prefix = lineSoFar.substring(lastSpaceIdx + 1);
+                        List<String> matches = new ArrayList<>();
+                        java.io.File dir = new java.io.File(currentDirectory);
+                        java.io.File[] files = dir.listFiles();
+                        if (files != null) {
+                            for (java.io.File f : files) {
+                                String name = f.getName();
+                                if (name.startsWith(prefix)) {
+                                    matches.add(name);
+                                }
+                            }
+                        }
+                        
+                        if (matches.isEmpty()) {
+                            System.out.print("\007");
+                            System.out.flush();
+                        } else if (matches.size() == 1) {
+                            String match = matches.get(0);
+                            String completion = match.substring(prefix.length()) + " ";
+                            currentLine.append(completion);
+                            System.out.print(completion);
+                            System.out.flush();
+                        } else {
+                            String lcp = getLongestCommonPrefix(matches);
+                            if (lcp.length() > prefix.length()) {
+                                String completion = lcp.substring(prefix.length());
+                                currentLine.append(completion);
+                                System.out.print(completion);
+                                System.out.flush();
+                            } else {
+                                System.out.print("\007");
+                                System.out.flush();
+                            }
+                        }
                     }
                 } else if (key == 127 || key == 8) {
                     tabCount = 0;

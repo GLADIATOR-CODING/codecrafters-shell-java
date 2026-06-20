@@ -122,6 +122,8 @@ public class Main {
                         if (matches.isEmpty()) {
                             System.out.print("\007");
                             System.out.flush();
+                            tabCount = 0;
+                            lastTabLine = "";
                         } else if (matches.size() == 1) {
                             String matchName = matches.get(0);
                             java.io.File matchFile = new java.io.File(searchDir, matchName);
@@ -135,6 +137,8 @@ public class Main {
                             currentLine.append(completion);
                             System.out.print(completion);
                             System.out.flush();
+                            tabCount = 0;
+                            lastTabLine = "";
                         } else {
                             String lcp = getLongestCommonPrefix(matches);
                             if (lcp.length() > filePrefix.length()) {
@@ -143,9 +147,34 @@ public class Main {
                                 currentLine.append(completion);
                                 System.out.print(completion);
                                 System.out.flush();
+                                tabCount = 0;
+                                lastTabLine = "";
                             } else {
-                                System.out.print("\007");
-                                System.out.flush();
+                                if (lineSoFar.equals(lastTabLine)) {
+                                    tabCount++;
+                                } else {
+                                    tabCount = 1;
+                                    lastTabLine = lineSoFar;
+                                }
+                                
+                                if (tabCount == 1) {
+                                    System.out.print("\007");
+                                    System.out.flush();
+                                } else if (tabCount >= 2) {
+                                    List<String> formattedMatches = new ArrayList<>();
+                                    Collections.sort(matches);
+                                    for (String m : matches) {
+                                        java.io.File f = new java.io.File(searchDir, m);
+                                        if (f.isDirectory()) {
+                                            formattedMatches.add(m + "/");
+                                        } else {
+                                            formattedMatches.add(m);
+                                        }
+                                    }
+                                    System.out.print("\n" + String.join("  ", formattedMatches) + "\n");
+                                    System.out.print("$ " + lineSoFar);
+                                    System.out.flush();
+                                }
                             }
                         }
                     }

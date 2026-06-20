@@ -9,7 +9,7 @@ public class Main {
             if (input.equals("exit")) {
                 break;
             }
-            if (input.contains("echo")) {
+            if (input.startsWith("echo")) {
                 System.out.println(input);
             } else {
                 System.out.println(input + ": command not found");
